@@ -1,0 +1,277 @@
+// Constraints that Prisma cannot express (append-only ledger, balance floor,
+// partial unique indexes, scope checks) live in the migrations.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PlayerStatus {
+  INVITED
+  ACTIVE
+  ARCHIVED
+}
+
+enum TaskScope {
+  PERSON
+  FLOOR
+  HOUSE
+}
+
+enum TaskStatus {
+  OPEN
+  DONE
+  ARCHIVED
+}
+
+enum TaskSource {
+  NORMAL
+  SOS
+  HELP_DAY
+  GAME
+}
+
+enum PriceSource {
+  PERSON
+  AGREEMENT
+  FALLBACK
+  SERIES
+}
+
+enum ProposalStatus {
+  PENDING
+  ACCEPTED
+  COUNTERED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum EntryKind {
+  EARN
+  EARN_REVERSAL
+  SPEND
+  REFUND
+}
+
+enum Effort {
+  TINY
+  MEDIUM
+  BIG
+  DREADED
+}
+
+enum GridChangeStatus {
+  PENDING
+  APPLIED
+  SUPERSEDED
+  WITHDRAWN
+}
+
+enum RepeatKind {
+  WEEKDAYS
+  AFTER_DAYS
+}
+
+model Household {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  name         String
+  timezone     String       @default("Europe/Paris")
+  dayStartHour Int          @default(4)
+  floors       Floor[]
+  players      Player[]
+  tasks        Task[]
+  gridRules    GridRule[]
+  gridChanges  GridChange[]
+}
+
+model Floor {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  householdId String    @db.Uuid
+  name        String
+  /// 0 is the top floor.
+  position    Int
+  household   Household @relation(fields: [householdId], references: [id])
+  players     Player[]
+  tasks       Task[]
+
+  @@unique([householdId, position])
+}
+
+model Player {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  householdId String       @db.Uuid
+  floorId     String       @db.Uuid
+  name        String
+  oidcSubject String?      @unique
+  founder     Boolean      @default(false)
+  status      PlayerStatus @default(INVITED)
+  away        Boolean      @default(false)
+  awayUntil   DateTime?    @db.Date
+  preferences Json         @default("{}")
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  household       Household        @relation(fields: [householdId], references: [id])
+  floor           Floor            @relation(fields: [floorId], references: [id])
+  sessions        Session[]
+  ownedTasks      Task[]           @relation("owner")
+  createdTasks    Task[]           @relation("creator")
+  pricedTasks     Task[]           @relation("pricer")
+  completions     TaskCompletion[]
+  proposals       PriceProposal[]
+  entries         PointEntry[]
+  todayOrder      TodayOrder[]
+  proposedChanges GridChange[]     @relation("proposer")
+  agreedChanges   GridChange[]     @relation("agreer")
+}
+
+model Session {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  playerId  String   @db.Uuid
+  tokenHash String   @unique
+  createdAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  player    Player   @relation(fields: [playerId], references: [id])
+}
+
+model TaskSeries {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  kind         RepeatKind
+  /// ISO weekdays, 1 = Monday.
+  weekdays     Int[]
+  everyDays    Int?
+  agreedPoints Int?
+  active       Boolean    @default(true)
+  /// House day on which the next copy opens. Null while a copy is open.
+  nextOn       DateTime?  @db.Date
+  tasks        Task[]
+}
+
+model Task {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  householdId  String       @db.Uuid
+  title        String
+  notes        String?
+  topic        String?
+  scope        TaskScope
+  ownerId      String?      @db.Uuid
+  floorId      String?      @db.Uuid
+  status       TaskStatus   @default(OPEN)
+  source       TaskSource   @default(NORMAL)
+  dueOn        DateTime?    @db.Date
+  needsHome    Boolean      @default(true)
+  cantWait     Boolean      @default(false)
+  agreedPoints Int?
+  priceSource  PriceSource?
+  pricedById   String?      @db.Uuid
+  pricedAt     DateTime?    @db.Timestamptz(3)
+  /// The 24-hour fallback counts from here. Restarts at each counter-offer.
+  priceClockAt DateTime     @db.Timestamptz(3)
+  seriesId     String?      @db.Uuid
+  createdById  String       @db.Uuid
+  createdAt    DateTime     @db.Timestamptz(3)
+  archivedAt   DateTime?    @db.Timestamptz(3)
+
+  household   Household        @relation(fields: [householdId], references: [id])
+  owner       Player?          @relation("owner", fields: [ownerId], references: [id])
+  createdBy   Player           @relation("creator", fields: [createdById], references: [id])
+  pricedBy    Player?          @relation("pricer", fields: [pricedById], references: [id])
+  floor       Floor?           @relation(fields: [floorId], references: [id])
+  series      TaskSeries?      @relation(fields: [seriesId], references: [id])
+  completions TaskCompletion[]
+  proposals   PriceProposal[]
+  todayOrder  TodayOrder[]
+
+  @@index([householdId, status])
+}
+
+/// One row per finish. Undoing marks the row, and finishing again adds another.
+model TaskCompletion {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  taskId     String       @db.Uuid
+  playerId   String       @db.Uuid
+  finishedAt DateTime     @db.Timestamptz(3)
+  houseDay   DateTime     @db.Date
+  undoneAt   DateTime?    @db.Timestamptz(3)
+  requestKey String
+  task       Task         @relation(fields: [taskId], references: [id])
+  player     Player       @relation(fields: [playerId], references: [id])
+  entries    PointEntry[]
+
+  @@unique([playerId, requestKey])
+  @@index([playerId, houseDay])
+}
+
+model PriceProposal {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  taskId     String         @db.Uuid
+  proposerId String         @db.Uuid
+  points     Int
+  status     ProposalStatus @default(PENDING)
+  createdAt  DateTime       @db.Timestamptz(3)
+  task       Task           @relation(fields: [taskId], references: [id])
+  proposer   Player         @relation(fields: [proposerId], references: [id])
+
+  @@index([taskId])
+}
+
+/// Append-only. The database refuses UPDATE, DELETE and TRUNCATE.
+model PointEntry {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  playerId       String          @db.Uuid
+  amount         Int
+  kind           EntryKind
+  reason         String
+  completionId   String?         @db.Uuid
+  reversesId     String?         @unique @db.Uuid
+  idempotencyKey String
+  createdAt      DateTime        @db.Timestamptz(3)
+  player         Player          @relation(fields: [playerId], references: [id])
+  completion     TaskCompletion? @relation(fields: [completionId], references: [id])
+  reverses       PointEntry?     @relation("reversal", fields: [reversesId], references: [id])
+  reversedBy     PointEntry?     @relation("reversal")
+
+  @@unique([playerId, idempotencyKey])
+}
+
+model GridRule {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  householdId String    @db.Uuid
+  effort      Effort
+  points      Int
+  household   Household @relation(fields: [householdId], references: [id])
+
+  @@unique([householdId, effort])
+}
+
+model GridChange {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  householdId String           @db.Uuid
+  effort      Effort
+  oldPoints   Int
+  newPoints   Int
+  proposerId  String           @db.Uuid
+  agreedById  String?          @db.Uuid
+  status      GridChangeStatus @default(PENDING)
+  createdAt   DateTime         @db.Timestamptz(3)
+  appliedAt   DateTime?        @db.Timestamptz(3)
+  household   Household        @relation(fields: [householdId], references: [id])
+  proposer    Player           @relation("proposer", fields: [proposerId], references: [id])
+  agreedBy    Player?          @relation("agreer", fields: [agreedById], references: [id])
+}
+
+/// "Do first" and "Not this one". Counts only on its own house day.
+model TodayOrder {
+  playerId String   @db.Uuid
+  taskId   String   @db.Uuid
+  /// Below 0 goes to the front, above 0 to the back.
+  position Int
+  houseDay DateTime @db.Date
+  player   Player   @relation(fields: [playerId], references: [id])
+  task     Task     @relation(fields: [taskId], references: [id])
+
+  @@id([playerId, taskId])
+}
