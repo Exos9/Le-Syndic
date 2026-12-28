@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Syndic</title>
+<meta name="claude:search" content="A clickable phone app prototype for two neighbours who earn points for chores. A yellow and white house shows both scores; people finish tasks, agree prices, share grocery lists, redeem rewards and play small games. Also: chore scoreboard, gamified to-do list.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Gabarito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17151f);--ink:light-dark(#1d1a2b,#f4f1fa);--soft:light-dark(#f3f1f6,#24212f);--dim:light-dark(#5d586e,#b3adc4);--sky:light-dark(#ffd84d,#4a3a08);--wall:light-dark(#fff,#2a2636);--u:#2f4fe0;--d:#cf3a20;--ut:light-dark(#2f4fe0,#9db0ff);--dt:light-dark(#c2331a,#ff9d88);--me:var(--u);--met:var(--ut)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+body[data-me=d]{--me:var(--d);--met:var(--dt)}
+h1,h2,h3,p{margin:0}h1,h2,h3,.n{font-family:Gabarito,Figtree,sans-serif;line-height:1.1}
+h1{font-size:32px}h2{font-size:24px;margin:28px 0 12px}h3{font-size:19px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;background:var(--soft);padding:8px 16px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--met);outline-offset:2px}
+button.go{background:var(--me);color:#fff}button:disabled{opacity:.55;cursor:default}
+input{width:100%;height:48px;border:2px solid var(--soft);border-radius:12px;background:var(--bg);padding:0 14px}
+.w{max-width:640px;margin:auto;padding-inline:16px}.dim{color:var(--dim);font-size:15px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body data-me="u">
+<style>
+header{background:var(--sky);padding-top:20px}
+header .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.house{display:block;max-width:440px;margin:auto}
+.roof{display:block;width:100%;height:58px}
+.fl{display:flex;width:calc(100% - 36px);margin:0 18px;border-radius:0;background:var(--wall);padding:12px 16px;align-items:center;justify-content:space-between;text-align:left;min-height:92px;gap:12px}
+.fl+.fl{border-top:6px solid var(--sky)}
+.fl .n{font-size:40px;font-weight:800;display:block}.fl.u .n{color:var(--ut)}.fl.d .n{color:var(--dt)}
+.fl small{font-size:14px;font-weight:400;color:var(--dim);display:block}
+.win{display:flex;gap:7px}.win i{width:27px;height:44px;border-radius:14px 14px 3px 3px;background:var(--soft);transition:background .4s}
+.fl.u i.on{background:var(--u)}.fl.d i.on{background:var(--d)}
+.you{font-size:13px;color:#fff;background:var(--me);border-radius:9px;padding:1px 8px;margin-left:6px}
+</style>
+<header><div class="w">
+<div class="top"><h1>Le Syndic</h1></div>
+<p style="font-size:15px;margin-bottom:8px">Tap a floor to see the app as that person. Sample data.</p>
+<div class="house"><svg class="roof" viewBox="0 0 440 58" preserveAspectRatio="none" aria-hidden="true"><path d="M330 6h34v40h-34z" fill="#8f2413"/><path d="M0 58 56 12h328l56 46z" fill="#cf3a20"/><path d="M220 12h164l56 46H220z" fill="#b22f18"/></svg><div id="floors"></div></div>
+</div></header>
+<style>
+.hero{background:var(--soft);border-radius:20px;padding:20px;margin-top:20px}.hero h2{margin:4px 0 6px;font-size:28px}
+.hero .go{width:100%;min-height:60px;font-size:20px;margin:16px 0 8px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--soft);flex-wrap:wrap}
+li>span:first-of-type{flex:1 1 150px;overflow-wrap:anywhere}li small{display:block;color:var(--dim);font-size:14px}
+.p{font:800 18px Gabarito,sans-serif;color:var(--met);white-space:nowrap}
+.ck{width:44px;height:44px;flex:none;border-radius:50%;border:3px solid var(--me);background:none;padding:0}
+.ck[aria-pressed=true]{background:var(--me)}.got{text-decoration:line-through;color:var(--dim)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--soft);padding:4px;border-radius:14px;margin-top:12px}
+.seg button{background:none;padding:6px}.seg [aria-pressed=true]{background:var(--me);color:#fff}
+form{display:flex;gap:8px;margin:14px 0 4px}form button{flex:none}
+.note{background:var(--me);color:#fff;border-radius:16px;padding:14px 16px;margin-top:16px}.note button{background:#fff;color:#1d1a2b;margin-top:8px}
+.rw{padding:16px 0;border-bottom:1px solid var(--soft)}.rw .row{justify-content:space-between;flex-wrap:nowrap}
+.rw .row>button{flex:none}
+.bar{height:12px;border-radius:6px;background:var(--soft);margin:10px 0 6px;overflow:hidden}.bar b{display:block;height:100%;background:var(--me);transition:width .4s}
+.clock{font:800 64px/1 Gabarito,sans-serif;font-variant-numeric:tabular-nums;margin:12px 0}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--soft);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}nav button{background:none;min-height:52px;padding:4px}
+nav [aria-current=page]{background:var(--me);color:#fff}
+#toast{position:fixed;left:16px;right:16px;bottom:88px;max-width:608px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#toast[hidden]{display:none}#toast button{background:var(--bg);color:var(--ink)}
+</style>
+<p class="w" id="syn" style="margin-top:18px;font-weight:600"></p>
+<main class="w" id="main"></main>
+<div id="toast" role="status" hidden></div>
+<nav aria-label="Screens"><div id="nav"></div></nav>
+<script>
+{
+const $=i=>document.getElementById(i),N={u:'Upstairs',d:'Downstairs'},ot=w=>w==='u'?'d':'u';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='updown-proto-1';
+const T=(id,t,who,pts,ok=true,by=null)=>({id,t,who,pts,ok,by,done:false});
+const seed=()=>({me:'u',tab:'today',kind:'tasks',list:'me',id:100,draft:{},
+ tasks:[T(1,'Call the insurance','u',10),T(2,'Empty the dishwasher','u',2),T(3,'Take the bins out','o',2),T(4,'Sort the laundry','u',5),T(5,'Reply to the garage','d',7),T(6,'Walk the dog','d',5),T(7,'Hoover the stairs','o',5,false,'d'),T(8,'Book the dentist','d',null,false),T(9,'Fix the bike light','u',null,false)],
+ food:[{id:20,t:'Coffee',who:'u'},{id:21,t:'Oat milk',who:'u'},{id:22,t:'Dog food',who:'d'},{id:23,t:'Dishwasher tablets',who:'o'},{id:24,t:'Bin bags',who:'o',done:true}],
+ log:[{w:'u',n:228,t:'Earlier tasks'},{w:'d',n:127,t:'Earlier tasks'},{w:'u',n:-40,t:'Small surprise'},{w:'d',n:-40,t:'Small surprise'},{w:'u',n:7,t:'Groceries and bins'}],
+ day:{u:1,d:2},wish:[{id:30,t:'Fancy chocolate',who:'u'},{id:31,t:'Board game night',who:'u'},{id:32,t:'New plant',who:'d'},{id:33,t:'Homemade tiramisu',who:'d'}],
+ owed:[],sos:null,race:null,mystery:{u:false,d:false},mission:{u:false,d:false},show:false,boss:4,nogo:['Phone calls','Anything at work'],off:{}});
+let S=seed(),prev=null,tm;
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const sum=(w,f=()=>true)=>S.log.filter(l=>l.w===w&&f(l)).reduce((a,l)=>a+l.n,0);
+const pay=(w,n,t)=>S.log.push({w,n,t});
+const say=(m,undo=true)=>{clearTimeout(tm);$('toast').hidden=false;$('toast').innerHTML=`<span>${esc(m)}</span>${undo?'<button data-a="undo">Undo</button>':''}`;tm=setTimeout(()=>$('toast').hidden=true,7000)};
+const btn=(a,l,v='',c='',x='')=>`<button data-a="${a}" data-v="${esc(v)}" class="${c}" ${x}>${l}</button>`;
+const whoOf=()=>S.list==='me'?S.me:S.list==='them'?ot(S.me):'o';
+const seg=(a,o,cur)=>`<div class="seg">${o.map(([v,l])=>btn(a,l,v,'',`aria-pressed="${v===cur}"`)).join('')}</div>`;
+const help=(to,why)=>['Cook dinner:5','Do the dishwasher:2','Walk the dog:5'].reverse().forEach(x=>{const[t,p]=x.split(':');S.tasks.unshift({...T(S.id++,t,to,+p),why})});
+const add=(id,ph)=>`<form data-f="${id}"><input id="${id}" aria-label="${ph}" placeholder="${ph}" value="${esc(S.draft[id]||'')}" autocomplete="off"><button class="go">Add</button></form>`;
+const tag=t=>t.why?`For ${N[ot(t.who)]}, ${t.why}`:t.who==='o'?'Shared':'';
+
+const V={
+today(){
+ const me=S.me,o=ot(me),q=S.tasks.filter(t=>t.ok&&!t.done&&(t.who===me||t.who==='o')).slice(0,3),a=q[0];
+ const sos=S.sos?`<div class="note"><h3>${S.sos===me?'You called an SOS day':N[o]+' called an SOS day'}</h3><p>${S.sos===me?`${N[o]} has dinner, the dishes and the dog. Nothing is expected of you, and it cost no points.`:'Dinner, dishes and the dog are at the top of your list.'}</p>${S.sos===me?btn('ok','I’m okay again'):''}</div>`:'';
+ const off=S.off?.[me],oo=S.off?.[o];
+ if(off)return sos+`<section class="hero"><p class="dim">${off}</p><h2>Nothing to do today</h2><p>${off==='Help day'?`${N[o]} has dinner, the dishes and the dog.`:'Your tasks will still be here tomorrow. Nobody is picking them up for you, and nothing counts as late.'}</p><p style="margin-top:16px">${btn('endoff','End it early')}</p></section>`;
+ const wait=S.tasks.filter(t=>needs(t)).length;
+ return sos+(oo?`<p class="dim" style="margin-top:12px">${N[o]} is on a ${oo.toLowerCase()}. ${oo==='Help day'?'Their dinner, dishes and dog are on your list.':'Nothing extra for you.'}</p>`:'')+(a?`<section class="hero"><p class="dim">${S.sos===me?'Only if you feel like it':'Just this one'}</p><h2>${esc(a.t)}</h2><p><span class="p">${a.pts} points</span> <span class="dim">${tag(a)}</span></p>${btn('done','Done',a.id,'go')}${btn('skip','Not this one',a.id)}</section>${q[1]?`<h2>After that</h2><ul>${q.slice(1).map(t=>`<li><span>${esc(t.t)}<small>${tag(t)}</small></span><b class="p">${t.pts}</b>${btn('first','Do first',t.id)}</li>`).join('')}</ul>`:''}`:`<section class="hero"><h2>That’s everything</h2><p>Nothing left for today. Go and enjoy it.</p></section>`)
+ +(wait?`<h2>${wait} ${wait>1?'prices need':'price needs'} you</h2>${btn('price','Set points')}`:'')
+ +(S.sos?'':`<h2>Bad day?</h2><p class="dim" style="margin-bottom:10px">${N[o]} takes dinner, dishes and the dog. Always free, no reason needed.</p>${btn('sos','Send an SOS')}`)},
+lists(){
+ const w=whoOf(),g=S.kind==='food';
+ const its=(g?S.food:S.tasks).filter(t=>t.who===w);
+ return `<h2>Lists</h2>${seg('kind',[['tasks','Tasks'],['food','Groceries']],S.kind)}${seg('list',[['me','Mine'],['them','Theirs'],['o','Ours']],S.list)}
+ ${add(g?'newfood':'newtask',g?'Add a grocery':'Add a task')}
+ ${g?'':`<p class="dim">${w==='o'?'One of you proposes points, the other agrees or counters.':`${N[ot(w)]} sets the points for these.`}</p>`}
+ <ul>${its.map(t=>g?`<li>${btn('food','',t.id,'ck',`aria-pressed="${!!t.done}" aria-label="Bought ${esc(t.t)}"`)}<span class="${t.done?'got':''}">${esc(t.t)}</span></li>`:row(t)).join('')||'<li><span class="dim">Nothing here yet.</span></li>'}</ul>`},
+shop(){
+ const b=sum(S.me),o=ot(S.me);
+ const R=[['Small surprise',40,`${N[o]} secretly picks from your wishlist`],['Lazy day',120,'You do nothing productive. No extra work for anyone'],['Help day',200,`You chill, ${N[o]} does dinner, dishes and the dog`],['Big wish',300,'One large thing, planned together']];
+ return `<h2>${b} points to spend</h2><p class="dim">${sum(S.me,l=>l.n>0)} earned in total. Spending never lowers that number.</p>
+ ${R.map(([t,c,s])=>`<div class="rw"><div class="row"><div><h3>${t}</h3><p class="dim">${s}</p></div>${btn('buy',b>=c?`Get for ${c}`:`${c-b} to go`,t+':'+c,b>=c?'go':'',b>=c?'':'disabled')}</div><div class="bar"><b style="width:${Math.max(0,Math.min(100,b/c*100))}%"></b></div></div>`).join('')}
+ ${S.owed.filter(x=>x.to===o).length?`<h2>On the way to you</h2><ul>${S.owed.filter(x=>x.to===o).map(x=>`<li><span>${esc(x.t)}</span></li>`).join('')}</ul>`:''}
+ ${S.owed.filter(x=>x.to===S.me).length?`<h2>You owe ${N[o]}</h2><ul>${S.owed.filter(x=>x.to===S.me).map(x=>`<li><span>${esc(x.t)}<small>Ideas: ${S.wish.filter(i=>i.who===o).map(i=>esc(i.t)).join(', ')}</small></span>${btn('gave','Delivered',x.id)}</li>`).join('')}</ul>`:''}
+ <h2>Your wishlist</h2>${add('newwish','Add a wish')}<ul>${S.wish.filter(i=>i.who===S.me).map(i=>`<li><span>${esc(i.t)}</span>${btn('unwish','Remove',i.id)}</li>`).join('')}</ul>
+ <h2>Points history</h2><ul>${S.log.filter(l=>l.w===S.me).slice(-8).reverse().map(l=>`<li><span>${esc(l.t)}</span><b class="p">${l.n>0?'+':'−'}${Math.abs(l.n)}</b></li>`).join('')}</ul>`},
+play(){
+ const me=S.me,o=ot(me);
+ return `<section class="hero"><p class="dim">This week’s game</p><h2>15-minute race</h2><p>Same timer, any chore, any place. Each finisher gets 5 bonus points.</p>${S.race?`<div class="clock" id="clock">15:00</div><div class="row">${S.race.done[me]?'<b>You’re done. Nice.</b>':btn('fin','I finished','','go')}${btn('stop','End race')}</div>`:btn('race','Start the race','','go')}</section>
+ <div class="rw"><h3>Boss fight: the cellar</h3><p class="dim">Each 10-minute session lands a hit. Beat it and you both get 15.</p><div class="bar"><b style="width:${S.boss/6*100}%"></b></div><div class="row"><span>${S.boss?`${S.boss} of 6 health left`:'Defeated together'}</span>${S.boss?btn('hit','Land a hit','','go'):btn('newboss','New boss')}</div></div>
+ <div class="rw"><h3>Mystery task</h3><p class="dim">Wipe the kitchen counters. The points appear only once it’s done.</p><p style="margin-top:10px">${S.mystery[me]?`<b class="p">It was worth ${S.mystery[me]} points</b>`:btn('mys','Done, reveal points')}</p></div>
+ <div class="rw"><h3>Secret mission</h3><p class="dim">Get ${N[o]} to do something without them noticing. Worth 5.</p><div class="row" style="margin-top:10px;flex-wrap:wrap;justify-content:flex-start">${S.mission[me]?'<b class="p">Mission complete</b>':S.show?`<b style="flex-basis:100%">Get ${N[o]} to drink a glass of water.</b>${btn('miss','It worked','','go')}${btn('peek','Hide')}`:btn('peek','Show my mission')}</div></div>
+ <h2>Fair play</h2><p class="dim">Tricks never touch these topics.</p><ul>${S.nogo.map((t,i)=>`<li><span>${esc(t)}</span>${btn('okgo','Remove',i)}</li>`).join('')}</ul>${add('newnogo','Add a no-go topic')}
+ <p style="margin-top:32px">${btn('reset','Reset sample data')}</p>`}
+};
+function needs(t){return !t.ok&&!t.done&&(t.who==='o'?t.by!==S.me:t.who!==S.me)}
+function row(t){
+ const chips=[2,5,10].flatMap(n=>[n,n+5]).filter((n,i,a)=>a.indexOf(n)===i).sort((a,b)=>a-b);
+ if(t.done)return `<li><span class="got">${esc(t.t)}</span><b class="p">${t.pts}</b></li>`;
+ if(needs(t))return `<li><span>${esc(t.t)}<small>${t.pts?`${N[ot(S.me)]} proposes ${t.pts}. Agree or counter:`:'Pick the points. Dreaded tasks get 5 extra.'}</small></span><div class="row" style="flex-basis:100%">${t.pts?btn('agree',`Agree ${t.pts}`,t.id,'go'):''}${chips.filter(n=>n!==t.pts).map(n=>btn('set',n,t.id+':'+n,'',`aria-label="${n} points"`)).join('')}</div></li>`;
+ if(!t.ok)return `<li><span>${esc(t.t)}<small>${t.pts?`You proposed ${t.pts}. `:''}Waiting for ${N[ot(S.me)]}</small></span></li>`;
+ return `<li>${t.who===ot(S.me)?'':btn('done','',t.id,'ck',`aria-label="Finish ${esc(t.t)}"`)}<span>${esc(t.t)}<small>${tag(t)}</small></span><b class="p">${t.pts}</b></li>`}
+function clock(){const c=$('clock');if(!c||!S.race)return;const s=Math.max(0,Math.ceil((S.race.end-Date.now())/1000));c.textContent=s?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'Time!'}
+function draw(){
+ document.body.dataset.me=S.me;
+ $('floors').innerHTML=['u','d'].map(w=>btn('me',`<span><span class="n">${sum(w)}</span>${N[w]}${w===S.me?'<span class="you">you</span>':''}<small>${S.day[w]} done today</small></span><span class="win" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<S.day[w]?'on':''}"></i>`).join('')}</span>`,w,'fl '+w,`aria-pressed="${w===S.me}"`)).join('');
+ $('main').innerHTML=V[S.tab]();
+ $('nav').innerHTML=[['today','Today'],['lists','Lists'],['shop','Shop'],['play','Play']].map(([v,l])=>btn('tab',l,v,'',v===S.tab?'aria-current="page"':'')).join('');
+ $('syn').textContent=S.sos?'':({today:S.off?.[S.me]?'Le Syndic has cancelled his inspection.':'Le Syndic has inspected the building. It is still there.',lists:'Le Syndic has opinions on every price, but no vote.',shop:'Le Syndic was not consulted on these rewards.',play:'You are formally convened to have fun.'})[S.tab];
+ clock();store()}
+const find=v=>S.tasks.find(t=>t.id==v);
+const A={
+ me:v=>{S.me=v;S.show=false},tab:v=>{S.tab=v;S.show=false},kind:v=>{S.kind=v},list:v=>{S.list=v},
+ done:v=>{const t=find(v);t.done=true;pay(S.me,t.pts,t.t);S.day[S.me]++;return `+${t.pts} for ${N[S.me]}. Le Syndic has filed it in triplicate`},
+ skip:v=>{const t=find(v);S.tasks=S.tasks.filter(x=>x!==t).concat(t)},
+ first:v=>{const t=find(v);S.tasks=[t,...S.tasks.filter(x=>x!==t)]},
+ price:()=>{const t=S.tasks.find(needs);S.tab='lists';S.kind='tasks';S.list=t.who==='o'?'o':'them'},
+ set:v=>{const[i,n]=v.split(':'),t=find(i);t.pts=+n;if(t.who==='o'){t.by=S.me;return `Proposed ${n}. ${N[ot(S.me)]} can agree or counter`}t.ok=true;return `Set to ${n} points`},
+ agree:v=>{find(v).ok=true;return 'Agreed'},
+ food:v=>{const f=S.food.find(x=>x.id==v);f.done=!f.done},
+ sos:()=>{S.sos=S.me;help(ot(S.me),'SOS day');return `${N[ot(S.me)]} has got you`},
+ endoff:()=>{const k=S.off[S.me];S.off[S.me]=null;if(k==='Help day')S.tasks=S.tasks.filter(t=>t.done||t.why!=='help day');return k+' ended'},
+ ok:()=>{S.sos=null;S.tasks=S.tasks.filter(t=>t.done||t.why!=='SOS day');return 'Welcome back'},
+ buy:v=>{const[t,c]=v.split(':');pay(S.me,-c,t);if(t==='Lazy day'||t==='Help day'){(S.off||={})[S.me]=t;if(t==='Help day')help(ot(S.me),'help day')}else S.owed.push({id:S.id++,to:ot(S.me),t});return t+' redeemed'},
+ gave:v=>{S.owed=S.owed.filter(x=>x.id!=v);return 'Delivered'},
+ unwish:v=>{S.wish=S.wish.filter(x=>x.id!=v);return 'Wish removed'},
+ race:()=>{S.race={end:Date.now()+9e5,done:{}}},stop:()=>{S.race=null},
+ fin:()=>{S.race.done[S.me]=1;pay(S.me,5,'15-minute race');return '+5 for finishing'},
+ hit:()=>{if(--S.boss)return 'Good hit';pay('u',15,'Boss fight');pay('d',15,'Boss fight');return 'Boss beaten: +15 each'},
+ newboss:()=>{S.boss=6},
+ mys:()=>{const n=3+Math.floor(Math.random()*10);S.mystery[S.me]=n;pay(S.me,n,'Mystery task');S.day[S.me]++;return `+${n} revealed`},
+ peek:()=>{S.show=!S.show},miss:()=>{S.mission[S.me]=true;pay(S.me,5,'Secret mission');return '+5, very sneaky'},
+ okgo:v=>{S.nogo.splice(+v,1);return 'Topic removed'},
+ reset:()=>{S=seed();return 'Sample data restored'}
+};
+addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,v}=b.dataset;
+ if(a==='undo'){if(prev)S=JSON.parse(prev);prev=null;$('toast').hidden=true;draw();return}
+ const was=JSON.stringify(S),m=A[a](v);if(m){prev=was;say(m)}else $('toast').hidden=true;draw();
+ if(a==='tab'||a==='price')scrollTo(0,a==='price'||S.tab!=='today'?$('syn').offsetTop:0);
+ [...document.querySelectorAll(`[data-a="${a}"]`)].find(x=>x.dataset.v===v)?.focus({preventScroll:true})});
+addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f,i=$(f),t=i.value.trim();if(!t)return;prev=JSON.stringify(S);S.draft[f]='';
+ const w=whoOf(),id=S.id++;
+ if(f==='newtask')S.tasks.push(T(id,t,w,null,false,null));if(f==='newfood')S.food.push({id,t,who:w});if(f==='newwish')S.wish.push({id,t,who:S.me});if(f==='newnogo')S.nogo.push(t);
+ say('Added '+t);draw();$(f).focus({preventScroll:true})});
+addEventListener('input',e=>{const i=e.target.id;S.draft[i]=e.target.value;store()});
+setInterval(clock,1000);
+const start=d=>{if(d?.tasks)S=d;else try{const x=JSON.parse(localStorage.getItem(KEY));if(x?.tasks)S=x}catch{}draw()};
+const h=window.claude?.hot;h?.snapshot?.(()=>S);h?.ready?h.ready(start):start(h?.data);
+}
+</script></body></html>
