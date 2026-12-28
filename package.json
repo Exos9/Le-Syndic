@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "db:migrate": "tsx scripts/migrate.ts",
-    "setup": "tsx scripts/setup.ts"
+    "house": "tsx scripts/house.ts",
+    "demo": "tsx tests/support/stack.ts --demo"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",
@@ -38,6 +39,7 @@
     "@playwright/test": "^1.66.1",
     "@types/luxon": "^3.7.6",
     "@types/node": "^26.6.12",
+    "@types/oidc-provider": "^9.16.1",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

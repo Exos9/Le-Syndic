@@ -203,7 +203,7 @@ export interface HistoryEntry {
   amount: number;
   kind: "EARN" | "EARN_REVERSAL" | "SPEND" | "REFUND";
   reason: string;
-  at: string;
+  day: Day;
 }
 
 /** A person's own points history. Nobody else's reasons are ever sent. */
@@ -218,6 +218,6 @@ export async function buildHistory(ctx: Ctx, actor: Actor): Promise<HistoryEntry
     amount: e.amount,
     kind: e.kind,
     reason: e.reason,
-    at: e.createdAt.toISOString(),
+    day: houseDay(e.createdAt, actor.household),
   }));
 }
